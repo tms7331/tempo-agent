@@ -1,0 +1,19 @@
+[project]
+name = "tee-oracle"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "pympp",
+    "eth-hash[pycryptodome]",
+    "eth-account",
+    "attrs",
+]
+
+[tool.uv]
+python-preference = "managed"
+python = "3.13"
+
+[project.scripts]
+tee-oracle = "server:main"
