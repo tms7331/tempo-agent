@@ -9,6 +9,9 @@ const TEMPO_BIN = `${process.env.HOME}/.local/bin/tempo`;
 import { craigslistServer } from "./craigslist.js";
 import { walletServer } from "./wallet.js";
 import { flightsServer } from "./flights.js";
+import { rentcastServer } from "./rentcast.js";
+import { kicksdbServer } from "./kicksdb.js";
+import { googlemapsServer } from "./googlemaps.js";
 import { hedgeRouter } from "./hedge.js";
 
 const app = express();
@@ -30,7 +33,14 @@ Keep responses concise and actionable.`,
 - search_craigslist: Search Craigslist for used items, apartments, cars, etc.
 - search_flights: Search for flights between airports (uses IATA codes like SFO, JFK, LAX). Costs ~$0.05 per search.
 - lookup_airport: Look up IATA codes when user gives city names instead of airport codes. Costs ~$0.005.
-When a user wants to find something, use the appropriate tool. For flights, if the user gives city names, look up the IATA codes first. Summarize results clearly with prices. Provide your opinion on whether prices are good deals.
+- rent_estimate: Get rental price estimates for a specific address. Costs ~$0.03.
+- search_rental_listings: Search active rental listings by city/state or zip. Costs ~$0.03.
+- rental_market_stats: Get rental market statistics for a zip code. Costs ~$0.03.
+- search_sneakers: Search sneaker/streetwear prices on StockX and GOAT. Costs ~$0.0005.
+- search_places: Search Google Maps for stores, restaurants, services nearby. Costs ~$0.032.
+- get_directions: Get directions between two locations. Costs ~$0.005.
+When a user wants to find something, use the appropriate tool. For flights, if the user gives city names, look up the IATA codes first. For rentals, use rent_estimate for specific addresses or search_rental_listings for browsing. For sneakers/streetwear, search across StockX and GOAT for market prices. For finding local stores or services, use search_places.
+Summarize results clearly with prices. Provide your opinion on whether prices are good deals.
 Keep responses concise.`,
 
   hedge: `You are a DeFi hedging advisor on the Tempo blockchain. Help users understand hedging concepts and create simple peer-to-peer hedge contracts. Explain how users can lock in prices for things like rent or housing costs. For now, walk users through the concept — smart contract deployment is coming soon.
@@ -74,7 +84,14 @@ app.post("/api/chat", async (req, res) => {
       prompt: message,
       options: {
         systemPrompt,
-        mcpServers: { craigslist: craigslistServer, wallet: walletServer, flights: flightsServer },
+        mcpServers: {
+          craigslist: craigslistServer,
+          wallet: walletServer,
+          flights: flightsServer,
+          rentcast: rentcastServer,
+          kicksdb: kicksdbServer,
+          googlemaps: googlemapsServer,
+        },
         permissionMode: "bypassPermissions",
         allowDangerouslySkipPermissions: true,
         includePartialMessages: true,
