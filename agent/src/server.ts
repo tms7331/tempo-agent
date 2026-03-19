@@ -1,9 +1,15 @@
 import express from "express";
 import cors from "cors";
+import { execFile } from "child_process";
+import { promisify } from "util";
 import { query } from "@anthropic-ai/claude-agent-sdk";
+
+const exec = promisify(execFile);
+const TEMPO_BIN = `${process.env.HOME}/.local/bin/tempo`;
 import { craigslistServer } from "./craigslist.js";
 import { walletServer } from "./wallet.js";
 import { flightsServer } from "./flights.js";
+import { hedgeRouter } from "./hedge.js";
 
 const app = express();
 app.use(cors());
@@ -132,6 +138,19 @@ app.post("/api/chat", async (req, res) => {
     res.end();
   }
 });
+
+// Wallet info endpoint (used by navbar + save page)
+app.get("/api/wallet", async (_req, res) => {
+  try {
+    const { stdout } = await exec(TEMPO_BIN, ["wallet", "-j", "whoami"]);
+    res.json(JSON.parse(stdout));
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : "Failed to get wallet info" });
+  }
+});
+
+// Hedge contract endpoints
+app.use("/api/hedge", hedgeRouter);
 
 // Health check
 app.get("/api/health", (_req, res) => {
