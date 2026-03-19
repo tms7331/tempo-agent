@@ -128,8 +128,8 @@ export default function Home() {
       <div className="space-y-5 animate-fade-up">
         <p className="text-xs font-mono text-accent tracking-[0.3em] uppercase">DeFi Agent on Tempo</p>
         <h1 className="font-display text-6xl md:text-7xl font-800 tracking-tight leading-[0.95]">
-          <span className="text-accent">S</span>pend<br />
           <span className="text-accent">S</span>ave<br />
+          <span className="text-accent">S</span>pend<br />
           <span className="text-accent">H</span>edge
         </h1>
         <p className="text-lg text-muted-light max-w-lg leading-relaxed">

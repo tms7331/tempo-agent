@@ -9,7 +9,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SSH - Spend Save Hedge",
+  title: "SSH - Save Spend Hedge",
   description: "Your personal DeFi savings agent on Tempo",
 };
 
