@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { craigslistServer } from "./craigslist.js";
+import { walletServer } from "./wallet.js";
+import { flightsServer } from "./flights.js";
 
 const app = express();
 app.use(cors());
@@ -14,13 +16,15 @@ const systemPrompts: Record<string, string> = {
   save: `You are a personal savings advisor on the Tempo blockchain. Help users:
 - Understand their spending patterns
 - Recommend how much to save each month
-- Explain that savings are held as USDC in their Tempo wallet
-When users tell you about their expenses, analyze them and suggest a savings plan.
+- Check their Tempo wallet balance using the check_wallet_balance tool
+When users tell you about their expenses, analyze them and suggest a savings plan. Savings are held as USDC in their Tempo wallet.
 Keep responses concise and actionable.`,
 
   spend: `You are a smart shopping assistant. Help users find the best deals using these tools:
 - search_craigslist: Search Craigslist for used items, apartments, cars, etc.
-When a user wants to find something, use the appropriate tool. Summarize results clearly with prices and share the search URL. Provide your opinion on whether prices are good deals.
+- search_flights: Search for flights between airports (uses IATA codes like SFO, JFK, LAX). Costs ~$0.05 per search.
+- lookup_airport: Look up IATA codes when user gives city names instead of airport codes. Costs ~$0.005.
+When a user wants to find something, use the appropriate tool. For flights, if the user gives city names, look up the IATA codes first. Summarize results clearly with prices. Provide your opinion on whether prices are good deals.
 Keep responses concise.`,
 
   hedge: `You are a DeFi hedging advisor on the Tempo blockchain. Help users understand hedging concepts and create simple peer-to-peer hedge contracts. Explain how users can lock in prices for things like rent or housing costs. For now, walk users through the concept — smart contract deployment is coming soon.
@@ -64,7 +68,7 @@ app.post("/api/chat", async (req, res) => {
       prompt: message,
       options: {
         systemPrompt,
-        mcpServers: { craigslist: craigslistServer },
+        mcpServers: { craigslist: craigslistServer, wallet: walletServer, flights: flightsServer },
         permissionMode: "bypassPermissions",
         allowDangerouslySkipPermissions: true,
         includePartialMessages: true,
