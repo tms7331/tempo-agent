@@ -93,7 +93,6 @@ export function Chat({ placeholder = "Type a message...", context }: ChatProps) 
                   return updated;
                 });
               } else if (parsed.type === "done" && parsed.result && !assistantMessage) {
-                // Fallback: if no streaming deltas came, use the final result
                 assistantMessage = parsed.result;
                 setMessages((prev) => {
                   const updated = [...prev];
@@ -135,10 +134,15 @@ export function Chat({ placeholder = "Type a message...", context }: ChatProps) 
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 overflow-y-auto p-5 space-y-4">
         {messages.length === 0 && (
-          <div className="text-muted text-sm text-center mt-20">
-            {placeholder}
+          <div className="text-muted text-sm text-center mt-20 space-y-2">
+            <div className="w-10 h-10 mx-auto rounded-full border border-border flex items-center justify-center mb-4">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-accent/50">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </div>
+            <p>{placeholder}</p>
           </div>
         )}
         {messages.map((msg, i) => (
@@ -147,15 +151,20 @@ export function Chat({ placeholder = "Type a message...", context }: ChatProps) 
             className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
           >
             <div
-              className={`max-w-[80%] rounded-lg px-4 py-2 text-sm whitespace-pre-wrap ${
+              className={`max-w-[80%] rounded-xl px-4 py-2.5 text-sm whitespace-pre-wrap ${
                 msg.role === "user"
-                  ? "bg-accent/15 text-accent"
-                  : "bg-surface border border-border text-foreground"
+                  ? "bg-accent/10 text-accent border border-accent/15"
+                  : "bg-surface-elevated border border-border text-foreground"
               }`}
             >
               {msg.content}
               {msg.role === "assistant" && msg.content === "" && isLoading && (
-                <span className="animate-pulse">Thinking...</span>
+                <span className="inline-flex gap-1 text-muted">
+                  <span className="animate-pulse">Thinking</span>
+                  <span className="animate-pulse" style={{ animationDelay: "0.2s" }}>.</span>
+                  <span className="animate-pulse" style={{ animationDelay: "0.4s" }}>.</span>
+                  <span className="animate-pulse" style={{ animationDelay: "0.6s" }}>.</span>
+                </span>
               )}
             </div>
           </div>
@@ -164,7 +173,7 @@ export function Chat({ placeholder = "Type a message...", context }: ChatProps) 
       </div>
       <form
         onSubmit={handleSubmit}
-        className="border-t border-border p-4 flex gap-3"
+        className="border-t border-border-subtle p-4 flex gap-3 bg-surface/50"
       >
         <input
           type="text"
@@ -172,12 +181,12 @@ export function Chat({ placeholder = "Type a message...", context }: ChatProps) 
           onChange={(e) => setInput(e.target.value)}
           placeholder={placeholder}
           disabled={isLoading}
-          className="flex-1 bg-surface border border-border rounded-lg px-4 py-2 text-sm text-foreground placeholder:text-muted focus:outline-none focus:border-accent/50 disabled:opacity-50"
+          className="flex-1 bg-background border border-border rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted focus:outline-none focus:border-accent/30 disabled:opacity-50 transition-colors"
         />
         <button
           type="submit"
           disabled={isLoading || !input.trim()}
-          className="bg-accent text-background px-4 py-2 rounded-lg text-sm font-medium hover:bg-accent-dim disabled:opacity-30 transition-colors"
+          className="px-4 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-20 transition-all text-background bg-accent hover:bg-accent-dim"
         >
           Send
         </button>

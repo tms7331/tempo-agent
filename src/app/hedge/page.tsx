@@ -24,11 +24,10 @@ export default function HedgePage() {
   const [txResult, setTxResult] = useState<{ txHash: string; blockNumber: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Form state
   const [description, setDescription] = useState("SF 1BR rent");
   const [lockedPrice, setLockedPrice] = useState("2000");
   const [deposit, setDeposit] = useState("10");
-  const [duration, setDuration] = useState("2592000"); // 30 days
+  const [duration, setDuration] = useState("2592000");
 
   async function fetchOffers() {
     setLoading(true);
@@ -80,65 +79,65 @@ export default function HedgePage() {
   const ZERO_ADDR = "0x0000000000000000000000000000000000000000";
 
   return (
-    <div className="max-w-4xl mx-auto px-6 py-8 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="max-w-4xl mx-auto px-6 py-8 space-y-5">
+      <div className="flex items-center justify-between animate-fade-up">
         <div>
-          <h1 className="text-2xl font-bold">Hedge</h1>
+          <h1 className="font-display text-3xl font-bold">Hedge</h1>
           <p className="text-sm text-muted mt-1">
             Lock in prices for rent, housing, and other expenses with peer-to-peer contracts.
           </p>
         </div>
         <button
           onClick={fetchOffers}
-          className="text-xs text-muted border border-border rounded-lg px-3 py-1.5 hover:border-accent/50 transition-colors"
+          className="text-xs text-muted border border-border rounded-lg px-3 py-1.5 hover:border-accent/30 hover:text-accent transition-all"
         >
           Refresh
         </button>
       </div>
 
       {/* Create Offer Form */}
-      <form onSubmit={createOffer} className="border border-border rounded-xl bg-surface p-6 space-y-4">
-        <p className="text-sm font-medium mb-2">Create Hedge Offer</p>
+      <form onSubmit={createOffer} className="glow-card p-6 space-y-4 animate-fade-up stagger-1">
+        <p className="text-xs font-mono text-accent tracking-widest uppercase mb-1">Create Hedge Offer</p>
 
         <div className="grid grid-cols-2 gap-4">
           <div className="col-span-2">
-            <label className="text-xs text-muted block mb-1">Description</label>
+            <label className="text-xs text-muted block mb-1.5">Description</label>
             <input
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent/50"
+              className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-accent/40 transition-colors"
               placeholder="SF 1BR rent"
             />
           </div>
           <div>
-            <label className="text-xs text-muted block mb-1">Locked Price ($)</label>
+            <label className="text-xs text-muted block mb-1.5">Locked Price ($)</label>
             <input
               type="number"
               value={lockedPrice}
               onChange={(e) => setLockedPrice(e.target.value)}
-              className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent/50"
+              className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-accent/40 transition-colors font-mono"
               placeholder="2000"
               step="0.01"
             />
           </div>
           <div>
-            <label className="text-xs text-muted block mb-1">Deposit (USDC)</label>
+            <label className="text-xs text-muted block mb-1.5">Deposit (USDC)</label>
             <input
               type="number"
               value={deposit}
               onChange={(e) => setDeposit(e.target.value)}
-              className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent/50"
+              className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-accent/40 transition-colors font-mono"
               placeholder="200"
               step="0.01"
             />
           </div>
           <div>
-            <label className="text-xs text-muted block mb-1">Duration</label>
+            <label className="text-xs text-muted block mb-1.5">Duration</label>
             <select
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
-              className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent/50"
+              className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-accent/40 transition-colors"
             >
               <option value="604800">7 days</option>
               <option value="2592000">30 days</option>
@@ -150,7 +149,7 @@ export default function HedgePage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full bg-accent text-background px-5 py-2 rounded-lg text-sm font-medium hover:bg-accent-dim transition-colors disabled:opacity-50"
+              className="w-full px-5 py-2.5 rounded-lg text-sm font-semibold disabled:opacity-50 transition-all text-background bg-accent hover:bg-accent-dim"
             >
               {submitting ? "Sending..." : "Create Offer"}
             </button>
@@ -160,8 +159,8 @@ export default function HedgePage() {
 
       {/* Transaction Result */}
       {txResult && (
-        <div className="border border-accent/30 rounded-xl bg-accent/5 p-4">
-          <p className="text-sm font-medium text-accent mb-1">Transaction Confirmed</p>
+        <div className="glow-card p-4 border-accent/20 animate-fade-up" style={{ background: "rgba(255,77,0,0.03)" }}>
+          <p className="text-sm font-display font-semibold text-accent mb-1">Transaction Confirmed</p>
           <p className="text-xs text-muted font-mono break-all">
             tx: {txResult.txHash}
           </p>
@@ -171,19 +170,23 @@ export default function HedgePage() {
 
       {/* Error */}
       {error && (
-        <div className="border border-red-500/30 rounded-xl bg-red-500/5 p-4">
+        <div className="glow-card p-4 border-red-500/20 animate-fade-up" style={{ background: "rgba(239,68,68,0.03)" }}>
           <p className="text-sm text-red-400">{error}</p>
         </div>
       )}
 
       {/* Existing Offers */}
-      <div className="border border-border rounded-xl bg-surface p-6">
-        <p className="text-sm font-medium mb-4">
-          Open Offers {!loading && <span className="text-muted">({offers.length})</span>}
+      <div className="glow-card p-6 animate-fade-up stagger-2">
+        <p className="text-xs font-mono text-muted tracking-widest uppercase mb-5">
+          Open Offers {!loading && <span className="text-muted-light">({offers.length})</span>}
         </p>
 
         {loading ? (
-          <p className="text-sm text-muted animate-pulse">Loading offers...</p>
+          <div className="space-y-3">
+            {[1, 2].map((i) => (
+              <div key={i} className="h-20 bg-background rounded-xl animate-pulse" />
+            ))}
+          </div>
         ) : offers.length === 0 ? (
           <p className="text-sm text-muted">No offers yet. Create one above.</p>
         ) : (
@@ -191,33 +194,33 @@ export default function HedgePage() {
             {offers.map((offer) => (
               <div
                 key={offer.id}
-                className="border border-border rounded-lg p-4 hover:border-border/80 transition-colors"
+                className="border border-border rounded-xl p-4 hover:border-border/80 transition-all bg-background/50"
               >
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-sm font-medium">
+                    <p className="text-sm font-display font-semibold">
                       #{offer.id} — {offer.description || "Untitled"}
                     </p>
-                    <p className="text-xs text-muted mt-1">
+                    <p className="text-xs text-muted mt-1 font-mono">
                       Locked at ${offer.lockedPrice?.toFixed(2)} | Deposit: ${offer.deposit?.toFixed(2)} USDC
                     </p>
                   </div>
                   <span
-                    className={`text-xs px-2 py-0.5 rounded-full ${
+                    className={`text-xs px-2.5 py-1 rounded-full font-medium ${
                       offer.settled
-                        ? "bg-muted/20 text-muted"
+                        ? "bg-muted/10 text-muted"
                         : offer.accepted
-                          ? "bg-accent/20 text-accent"
-                          : "bg-yellow-500/20 text-yellow-400"
+                          ? "bg-accent/10 text-accent border border-accent/20"
+                          : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
                     }`}
                   >
                     {offer.settled ? "Settled" : offer.accepted ? "Active" : "Open"}
                   </span>
                 </div>
-                <div className="flex gap-4 mt-2 text-xs text-muted">
-                  <span>Creator: {offer.creator?.slice(0, 6)}...{offer.creator?.slice(-4)}</span>
+                <div className="flex gap-4 mt-3 text-xs text-muted">
+                  <span className="font-mono">Creator: {offer.creator?.slice(0, 6)}...{offer.creator?.slice(-4)}</span>
                   {offer.counterparty && offer.counterparty !== ZERO_ADDR && (
-                    <span>Counterparty: {offer.counterparty.slice(0, 6)}...{offer.counterparty.slice(-4)}</span>
+                    <span className="font-mono">Cpty: {offer.counterparty.slice(0, 6)}...{offer.counterparty.slice(-4)}</span>
                   )}
                   <span>
                     Expires: {new Date(offer.expiry * 1000).toLocaleDateString()}

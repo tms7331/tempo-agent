@@ -34,7 +34,7 @@ export function Navbar() {
     : null;
 
   return (
-    <nav className="border-b border-border bg-surface">
+    <nav className="border-b border-border-subtle bg-surface/80 backdrop-blur-xl sticky top-0 z-50">
       <div className="max-w-6xl mx-auto px-6 flex items-center h-14 gap-8">
         {links.map(({ href, label }) => {
           const isActive =
@@ -45,15 +45,22 @@ export function Navbar() {
             <Link
               key={href}
               href={href}
-              className={`text-sm font-medium transition-colors ${
+              className={`text-sm transition-colors relative ${
                 isHome
-                  ? "text-accent font-bold tracking-tight text-base mr-4"
+                  ? "font-display font-bold tracking-tight text-base mr-4"
+                  : "font-medium"
+              } ${
+                isHome
+                  ? "text-accent"
                   : isActive
                     ? "text-foreground"
                     : "text-muted hover:text-foreground"
               }`}
             >
               {label}
+              {isActive && !isHome && (
+                <span className="absolute -bottom-[17px] left-0 right-0 h-[1px] bg-accent" />
+              )}
             </Link>
           );
         })}
@@ -62,19 +69,21 @@ export function Navbar() {
           {balance !== null && (
             <button
               onClick={() => setHidden(!hidden)}
-              className="flex items-center gap-2 text-sm font-mono bg-background border border-border rounded-lg px-3 py-1.5 hover:border-accent/50 transition-colors cursor-pointer"
+              className="flex items-center gap-2 text-sm font-mono bg-background border border-border rounded-lg px-3 py-1.5 hover:border-accent/30 transition-all cursor-pointer group"
             >
-              <span className="text-accent text-xs">USDC</span>
+              <span className="text-accent text-xs font-semibold tracking-wider">USDC</span>
               <span className="text-foreground">
                 {hidden ? "••••••" : `$${parseFloat(balance).toFixed(2)}`}
               </span>
-              <span className="text-muted text-xs ml-1">
+              <span className="text-muted text-xs ml-1 group-hover:text-muted-light transition-colors">
                 {hidden ? "show" : "hide"}
               </span>
             </button>
           )}
           {shortAddress && (
-            <span className="text-xs text-muted font-mono">{shortAddress}</span>
+            <span className="text-xs text-muted font-mono bg-surface-elevated border border-border-subtle rounded-md px-2.5 py-1">
+              {shortAddress}
+            </span>
           )}
         </div>
       </div>

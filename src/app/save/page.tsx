@@ -54,7 +54,11 @@ export default function SavePage() {
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto px-6 py-8">
-        <p className="text-muted animate-pulse">Loading wallet...</p>
+        <div className="h-8 w-48 bg-surface-elevated rounded-lg animate-pulse" />
+        <div className="mt-6 space-y-4">
+          <div className="h-40 bg-surface-elevated rounded-2xl animate-pulse" />
+          <div className="h-28 bg-surface-elevated rounded-2xl animate-pulse" />
+        </div>
       </div>
     );
   }
@@ -62,7 +66,9 @@ export default function SavePage() {
   if (error || !wallet) {
     return (
       <div className="max-w-4xl mx-auto px-6 py-8">
-        <p className="text-red-400">{error || "Wallet not connected"}</p>
+        <div className="glow-card p-6 border-red-500/20">
+          <p className="text-red-400 text-sm">{error || "Wallet not connected"}</p>
+        </div>
       </div>
     );
   }
@@ -77,60 +83,65 @@ export default function SavePage() {
   const expiresAt = new Date(wallet.key.expires_at);
 
   return (
-    <div className="max-w-4xl mx-auto px-6 py-8 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="max-w-4xl mx-auto px-6 py-8 space-y-5">
+      {/* Header */}
+      <div className="flex items-center justify-between animate-fade-up">
         <div>
-          <h1 className="text-2xl font-bold">Save</h1>
+          <h1 className="font-display text-3xl font-bold">Save</h1>
           <p className="text-sm text-muted mt-1">
             Your Tempo wallet — deposit USDC and track your savings.
           </p>
         </div>
         <button
           onClick={fetchWallet}
-          className="text-xs text-muted border border-border rounded-lg px-3 py-1.5 hover:border-accent/50 transition-colors"
+          className="text-xs text-muted border border-border rounded-lg px-3 py-1.5 hover:border-accent/30 hover:text-accent transition-all"
         >
           Refresh
         </button>
       </div>
 
       {/* Balance Card */}
-      <div className="border border-border rounded-xl bg-surface p-6">
-        <p className="text-sm text-muted mb-1">Available Balance</p>
-        <p className="text-4xl font-bold text-accent">
-          ${available.toFixed(2)}{" "}
-          <span className="text-lg text-muted font-normal">USDC</span>
+      <div className="glow-card p-8 animate-fade-up stagger-1 relative overflow-hidden">
+        {/* Ambient glow inside card */}
+        <div className="absolute -top-20 -right-20 w-60 h-60 bg-accent/[0.04] rounded-full blur-3xl pointer-events-none" />
+        <p className="text-xs font-mono text-muted tracking-widest uppercase mb-2">Available Balance</p>
+        <p className="font-display text-5xl font-bold text-accent">
+          ${available.toFixed(2)}
+          <span className="text-lg text-muted font-body font-normal ml-2">USDC</span>
         </p>
-        <div className="flex gap-6 mt-4 text-sm">
+        <div className="flex gap-8 mt-6 text-sm">
           <div>
-            <span className="text-muted">Total: </span>
-            <span className="text-foreground">${total.toFixed(2)}</span>
+            <span className="text-muted text-xs uppercase tracking-wider">Total</span>
+            <p className="text-foreground font-mono mt-0.5">${total.toFixed(2)}</p>
           </div>
           <div>
-            <span className="text-muted">Locked: </span>
-            <span className="text-foreground">${locked.toFixed(2)}</span>
+            <span className="text-muted text-xs uppercase tracking-wider">Locked</span>
+            <p className="text-foreground font-mono mt-0.5">${locked.toFixed(2)}</p>
           </div>
           <div>
-            <span className="text-muted">Sessions: </span>
-            <span className="text-foreground">
-              {wallet.balance.active_sessions}
-            </span>
+            <span className="text-muted text-xs uppercase tracking-wider">Sessions</span>
+            <p className="text-foreground font-mono mt-0.5">{wallet.balance.active_sessions}</p>
           </div>
         </div>
       </div>
 
       {/* Spending Limit */}
-      <div className="border border-border rounded-xl bg-surface p-6">
-        <p className="text-sm text-muted mb-3">Spending Limit</p>
-        <div className="flex justify-between text-sm mb-2">
-          <span className="text-foreground">
-            ${spent.toFixed(2)} spent of ${limit.toFixed(2)}
+      <div className="glow-card p-6 animate-fade-up stagger-2">
+        <p className="text-xs font-mono text-muted tracking-widest uppercase mb-4">Spending Limit</p>
+        <div className="flex justify-between text-sm mb-3">
+          <span className="text-foreground font-mono">
+            ${spent.toFixed(2)} <span className="text-muted">of</span> ${limit.toFixed(2)}
           </span>
           <span className="text-muted">${remaining.toFixed(2)} remaining</span>
         </div>
-        <div className="w-full bg-background rounded-full h-2">
+        <div className="w-full bg-background rounded-full h-1.5 overflow-hidden">
           <div
-            className="bg-accent rounded-full h-2 transition-all"
-            style={{ width: `${Math.min(limitPct, 100)}%` }}
+            className="h-full rounded-full transition-all"
+            style={{
+              width: `${Math.min(limitPct, 100)}%`,
+              background: "linear-gradient(90deg, var(--accent), var(--accent-secondary))",
+              boxShadow: "0 0 12px rgba(255, 77, 0, 0.4)",
+            }}
           />
         </div>
         <p className="text-xs text-muted mt-3">
@@ -143,32 +154,35 @@ export default function SavePage() {
       </div>
 
       {/* Wallet Details */}
-      <div className="border border-border rounded-xl bg-surface p-6">
-        <p className="text-sm text-muted mb-3">Wallet Details</p>
-        <div className="grid grid-cols-2 gap-4 text-sm">
+      <div className="glow-card p-6 animate-fade-up stagger-3">
+        <p className="text-xs font-mono text-muted tracking-widest uppercase mb-4">Wallet Details</p>
+        <div className="grid grid-cols-2 gap-5 text-sm">
           <div>
-            <span className="text-muted">Address</span>
-            <p className="text-foreground font-mono text-xs mt-1 break-all">
+            <span className="text-muted text-xs">Address</span>
+            <p className="text-foreground font-mono text-xs mt-1 break-all bg-background rounded-lg px-3 py-2 border border-border-subtle">
               {wallet.wallet}
             </p>
           </div>
           <div>
-            <span className="text-muted">Spending Key</span>
-            <p className="text-foreground font-mono text-xs mt-1 break-all">
+            <span className="text-muted text-xs">Spending Key</span>
+            <p className="text-foreground font-mono text-xs mt-1 break-all bg-background rounded-lg px-3 py-2 border border-border-subtle">
               {wallet.key.address}
             </p>
           </div>
           <div>
-            <span className="text-muted">Network</span>
+            <span className="text-muted text-xs">Network</span>
             <p className="text-foreground mt-1 capitalize">
-              {wallet.key.network} (Chain {wallet.key.chain_id})
+              {wallet.key.network} <span className="text-muted">(Chain {wallet.key.chain_id})</span>
             </p>
           </div>
           <div>
-            <span className="text-muted">Status</span>
-            <p className="text-foreground mt-1">
+            <span className="text-muted text-xs">Status</span>
+            <p className="mt-1">
               {wallet.ready ? (
-                <span className="text-accent">Connected</span>
+                <span className="inline-flex items-center gap-1.5 text-accent text-sm">
+                  <span className="w-1.5 h-1.5 bg-accent rounded-full shadow-[0_0_6px_rgba(255,77,0,0.6)]" />
+                  Connected
+                </span>
               ) : (
                 <span className="text-red-400">Disconnected</span>
               )}
@@ -177,10 +191,10 @@ export default function SavePage() {
         </div>
       </div>
 
-      {/* Deposit Button */}
-      <div className="border border-border rounded-xl bg-surface p-6 flex items-center justify-between">
+      {/* Deposit */}
+      <div className="glow-card p-6 flex items-center justify-between animate-fade-up stagger-4">
         <div>
-          <p className="text-sm font-medium">Fund Your Wallet</p>
+          <p className="text-sm font-display font-semibold">Fund Your Wallet</p>
           <p className="text-xs text-muted mt-1">
             Deposit USDC via the Tempo funding portal (bridge from Base, etc.)
           </p>
@@ -189,7 +203,7 @@ export default function SavePage() {
           href="https://wallet.tempo.xyz"
           target="_blank"
           rel="noopener noreferrer"
-          className="bg-accent text-background px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-accent-dim transition-colors"
+          className="px-5 py-2.5 rounded-lg text-sm font-semibold transition-all text-background bg-accent hover:bg-accent-dim"
         >
           Deposit
         </a>
