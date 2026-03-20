@@ -2,6 +2,10 @@
 
 A personal DeFi savings agent on the [Tempo](https://tempo.xyz) blockchain. Track your wallet, find deals with an AI shopping assistant, and lock in prices with peer-to-peer hedging contracts.
 
+<p align="center">
+  <img src="public/homepage.png" alt="SSH homepage" width="500" />
+</p>
+
 ## Features
 
 ### Save (`/save`)
