@@ -12,19 +12,26 @@ contract SimpleHedge {
     struct Offer {
         address creator;
         address counterparty;
+        string url;
         string description;
-        uint256 lockedPrice;   // price in cents (e.g. 200000 = $2000.00)
-        uint256 deposit;       // USDC amount (6 decimals)
+        uint256 lockedPrice;
+        uint256 deposit;
+        uint256 counterpartyDeposit;
+        uint256 maxRateBps;
+        uint256 currentRateBps;
+        uint256 matchedAt;
         uint256 expiry;
-        bool accepted;
+        uint256 settlementPrice;
+        bool matched;
         bool settled;
     }
 
     Offer[] public offers;
 
-    event OfferCreated(uint256 indexed offerId, address indexed creator, string description, uint256 lockedPrice, uint256 deposit);
-    event OfferAccepted(uint256 indexed offerId, address indexed counterparty);
-    event OfferSettled(uint256 indexed offerId, uint256 actualPrice, uint256 creatorPayout, uint256 counterpartyPayout);
+    event OfferCreated(uint256 indexed offerId, address indexed creator, string url, string description, uint256 deposit, uint256 maxRateBps, uint256 lockedPrice);
+    event OfferClaimed(uint256 indexed offerId, address indexed counterparty, uint256 rateBps);
+    event OfferUndercut(uint256 indexed offerId, address indexed newCounterparty, address indexed previousCounterparty, uint256 newRateBps, uint256 previousRateBps);
+    event OfferSettled(uint256 indexed offerId, uint256 actualPrice, uint256 creatorPayout, uint256 counterpartyPayout, uint256 premiumPaid);
     event OfferCancelled(uint256 indexed offerId);
 
     constructor(address _usdc) {
@@ -32,67 +39,93 @@ contract SimpleHedge {
     }
 
     function createOffer(
+        string calldata url,
         string calldata description,
         uint256 lockedPrice,
         uint256 deposit,
+        uint256 maxRateBps,
         uint256 duration
     ) external returns (uint256 offerId) {
         require(lockedPrice > 0, "lockedPrice must be > 0");
         require(deposit > 0, "deposit must be > 0");
 
-        require(usdc.transferFrom(msg.sender, address(this), deposit), "USDC transfer failed");
-
         offerId = offers.length;
         offers.push(Offer({
             creator: msg.sender,
             counterparty: address(0),
+            url: url,
             description: description,
             lockedPrice: lockedPrice,
             deposit: deposit,
+            counterpartyDeposit: 0,
+            maxRateBps: maxRateBps,
+            currentRateBps: 0,
+            matchedAt: 0,
             expiry: block.timestamp + duration,
-            accepted: false,
+            settlementPrice: 0,
+            matched: false,
             settled: false
         }));
 
-        emit OfferCreated(offerId, msg.sender, description, lockedPrice, deposit);
+        emit OfferCreated(offerId, msg.sender, url, description, deposit, maxRateBps, lockedPrice);
     }
 
-    function acceptOffer(uint256 offerId) external {
+    function claimOffer(uint256 offerId, uint256 rateBps, uint256 price, bytes calldata teeAttestation) external {
         Offer storage o = offers[offerId];
         require(o.creator != address(0), "offer does not exist");
-        require(!o.accepted, "already accepted");
-        require(msg.sender != o.creator, "creator cannot accept own offer");
+        require(!o.settled, "offer already settled");
+        require(block.timestamp <= o.expiry, "offer expired");
+        require(rateBps <= o.maxRateBps, "rate exceeds max");
+        require(price > 0, "price must be > 0");
+        require(teeAttestation.length > 0, "tee attestation required");
 
-        require(usdc.transferFrom(msg.sender, address(this), o.deposit), "USDC transfer failed");
+        // TODO: verify teeAttestation proves the price is valid
 
-        o.counterparty = msg.sender;
-        o.accepted = true;
+        if (o.matched) {
+            require(rateBps < o.currentRateBps, "must undercut current rate");
+            address previousCounterparty = o.counterparty;
+            uint256 previousRateBps = o.currentRateBps;
 
-        emit OfferAccepted(offerId, msg.sender);
+            o.counterparty = msg.sender;
+            o.counterpartyDeposit = o.deposit;
+            o.currentRateBps = rateBps;
+            o.matchedAt = block.timestamp;
+            o.settlementPrice = price;
+
+            emit OfferUndercut(offerId, msg.sender, previousCounterparty, rateBps, previousRateBps);
+        } else {
+            o.counterparty = msg.sender;
+            o.counterpartyDeposit = o.deposit;
+            o.currentRateBps = rateBps;
+            o.matchedAt = block.timestamp;
+            o.settlementPrice = price;
+            o.matched = true;
+
+            emit OfferClaimed(offerId, msg.sender, rateBps);
+        }
     }
 
-    function settle(uint256 offerId, uint256 actualPrice) external {
+    function settle(uint256 offerId) external {
         Offer storage o = offers[offerId];
-        require(o.accepted, "offer not accepted");
+        require(o.matched, "offer not matched");
         require(!o.settled, "already settled");
         require(
             msg.sender == o.creator || msg.sender == o.counterparty,
             "only parties can settle"
         );
-        require(actualPrice > 0, "actualPrice must be > 0");
 
         o.settled = true;
 
+        uint256 actualPrice = o.settlementPrice;
         uint256 totalPool = o.deposit * 2;
         uint256 creatorPayout;
         uint256 counterpartyPayout;
 
+        // Price movement payouts
         if (actualPrice == o.lockedPrice) {
-            // No price movement — even split
             creatorPayout = o.deposit;
             counterpartyPayout = o.deposit;
         } else if (actualPrice > o.lockedPrice) {
-            // Price went UP — creator (hedger) wins
             uint256 diff = actualPrice - o.lockedPrice;
             uint256 winnings = (o.deposit * diff) / o.lockedPrice;
             creatorPayout = o.deposit + winnings;
@@ -101,7 +134,6 @@ contract SimpleHedge {
             }
             counterpartyPayout = totalPool - creatorPayout;
         } else {
-            // Price went DOWN — counterparty wins
             uint256 diff = o.lockedPrice - actualPrice;
             uint256 winnings = (o.deposit * diff) / o.lockedPrice;
             counterpartyPayout = o.deposit + winnings;
@@ -111,25 +143,28 @@ contract SimpleHedge {
             creatorPayout = totalPool - counterpartyPayout;
         }
 
-        if (creatorPayout > 0) {
-            require(usdc.transfer(o.creator, creatorPayout), "creator transfer failed");
-        }
-        if (counterpartyPayout > 0) {
-            require(usdc.transfer(o.counterparty, counterpartyPayout), "counterparty transfer failed");
+        // Premium: annualized rate on deposit for time elapsed since match
+        uint256 timeElapsed = block.timestamp - o.matchedAt;
+        uint256 premium = (o.deposit * o.currentRateBps * timeElapsed) / (10000 * 365 days);
+
+        // Cap premium so creator payout doesn't go negative
+        if (premium > creatorPayout) {
+            premium = creatorPayout;
         }
 
-        emit OfferSettled(offerId, actualPrice, creatorPayout, counterpartyPayout);
+        creatorPayout -= premium;
+        counterpartyPayout += premium;
+
+        emit OfferSettled(offerId, actualPrice, creatorPayout, counterpartyPayout, premium);
     }
 
     function cancelOffer(uint256 offerId) external {
         Offer storage o = offers[offerId];
         require(msg.sender == o.creator, "only creator can cancel");
-        require(!o.accepted, "cannot cancel accepted offer");
+        require(!o.matched, "cannot cancel matched offer");
         require(!o.settled, "already settled");
 
-        o.settled = true; // prevent re-entry
-
-        require(usdc.transfer(o.creator, o.deposit), "refund transfer failed");
+        o.settled = true;
 
         emit OfferCancelled(offerId);
     }
