@@ -1,36 +1,109 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SSH — Save, Spend, Hedge
+
+A personal DeFi savings agent on the [Tempo](https://tempo.xyz) blockchain. Track your wallet, find deals with an AI shopping assistant, and lock in prices with peer-to-peer hedging contracts.
+
+## Features
+
+### Save (`/save`)
+View your Tempo wallet balance, spending limits, and account details. Funds are held as USDC on the Tempo network.
+
+### Spend (`/spend`)
+AI-powered shopping assistant that streams responses via SSE. Searches across multiple data sources through MPP tool servers:
+
+| Tool | Source | What it does |
+|------|--------|-------------|
+| Craigslist | craigslist.mpp.tempo.xyz | Search used goods by location, category, price |
+| Flights | stabletravel.mpp.tempo.xyz | Search flights via Amadeus + IATA airport lookup |
+| Rentals | rentcast.mpp.tempo.xyz | Rent estimates, listings, and market stats |
+| Places | googlemaps.mpp.tempo.xyz | Google Maps place search and directions |
+| Sneakers | kicksdb.mpp.tempo.xyz | StockX & GOAT sneaker pricing |
+
+### Hedge (`/hedge`)
+Create and claim peer-to-peer price-locking contracts on-chain. The flow:
+
+1. **Create an offer** — lock a price, deposit amount, max interest rate, and duration
+2. **Claim an offer** — generate a TEE price proof, then claim at a rate up to the creator's max
+3. **Undercut** — claim a matched offer at a lower rate, displacing the previous counterparty
+4. **Settle** — after the period, settle based on actual vs. locked price plus an annualized premium
+
+## Architecture
+
+```
+Browser (Next.js)           Express Agent (port 3001)         Tempo Blockchain
+─────────────────           ────────────────────────         ─────────────────
+/save  ──GET────→  /api/wallet  ──tempo CLI──→               wallet balance
+/spend ──SSE────→  /api/chat    ──Claude SDK──→  MCP tools   (external APIs)
+/hedge ──POST───→  /api/hedge/* ──cast send──→               SimpleHedge contract
+```
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 18+
+- [Tempo CLI](https://docs.tempo.xyz) installed at `~/.local/bin/tempo`
+- [Foundry](https://book.getfoundry.sh) installed at `~/.foundry/bin/`
+- Tempo wallet configured (`tempo wallet login`)
+
+### Run the frontend
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Opens at [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Run the agent
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+cd agent
+npm install
+npm run dev
+```
 
-## Learn More
+Starts the Express server at [http://localhost:3001](http://localhost:3001).
 
-To learn more about Next.js, take a look at the following resources:
+### Deploy the contract
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+See [`contracts/deploy.md`](contracts/deploy.md) for full instructions.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+cd contracts
+TOKEN=<usdc-address> PRIVATE_KEY=<key> \
+  forge script script/Deploy.s.sol:Deploy \
+  --rpc-url https://rpc.testnet.tempo.xyz \
+  --broadcast --skip-simulation
+```
 
-## Deploy on Vercel
+### Environment Variables
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NEXT_PUBLIC_AGENT_URL` | `http://localhost:3001` | Agent server URL |
+| `HEDGE_PRIVATE_KEY` | Key from `tempo wallet` | Private key for contract txs |
+| `PORT` | `3001` | Agent server port |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Smart Contract
+
+**SimpleHedge** — deployed on Tempo testnet (chain 42431)
+
+| Field | Value |
+|-------|-------|
+| Address | `0x2C9B1F7b76EB81DDFbddB9E336AbbF1a033769f7` |
+| USDC Token | `0x20c000000000000000000000b9537d11c60e8b50` |
+| RPC | `https://rpc.testnet.tempo.xyz` |
+
+Run tests:
+
+```bash
+cd contracts
+forge test -vv
+```
+
+## Tech Stack
+
+- **Frontend**: Next.js 16, React 19, Tailwind CSS 4, TypeScript
+- **Backend**: Express 5, Claude Agent SDK, MCP tool servers
+- **Contracts**: Solidity 0.8.20, Foundry
+- **Blockchain**: Tempo (USDC-native L1)
