@@ -8,11 +8,17 @@ interface Offer {
   id: number;
   creator: string;
   counterparty: string;
+  url: string;
   description: string;
   lockedPrice: number;
   deposit: number;
+  counterpartyDeposit: number;
+  maxRateBps: number;
+  currentRateBps: number;
+  matchedAt: number;
   expiry: number;
-  accepted: boolean;
+  settlementPrice: number;
+  matched: boolean;
   settled: boolean;
   raw?: string;
 }
@@ -24,9 +30,18 @@ export default function HedgePage() {
   const [txResult, setTxResult] = useState<{ txHash: string; blockNumber: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Claim state
+  const [claimingOfferId, setClaimingOfferId] = useState<number | null>(null);
+  const [teeResponse, setTeeResponse] = useState<Record<number, any>>({});
+  const [claimRate, setClaimRate] = useState<Record<number, string>>({});
+  const [claimSubmitting, setClaimSubmitting] = useState(false);
+  const [generatingPrice, setGeneratingPrice] = useState(false);
+
+  const [url, setUrl] = useState("https://api.example.com/price");
   const [description, setDescription] = useState("SF 1BR rent");
   const [lockedPrice, setLockedPrice] = useState("2000");
   const [deposit, setDeposit] = useState("10");
+  const [maxRateBps, setMaxRateBps] = useState("500");
   const [duration, setDuration] = useState("2592000");
 
   async function fetchOffers() {
@@ -55,9 +70,11 @@ export default function HedgePage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          url,
           description,
           lockedPrice: parseFloat(lockedPrice),
           deposit: parseFloat(deposit),
+          maxRateBps: parseInt(maxRateBps),
           duration: parseInt(duration),
         }),
       });
@@ -69,6 +86,60 @@ export default function HedgePage() {
       setError(err instanceof Error ? err.message : "Transaction failed");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function generatePrice(offerId: number, offerUrl: string) {
+    setGeneratingPrice(true);
+    setError(null);
+    try {
+      const res = await fetch(`${AGENT_URL}/api/hedge/generate-price`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: offerUrl }),
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      setTeeResponse((prev) => ({ ...prev, [offerId]: data }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to generate price");
+    } finally {
+      setGeneratingPrice(false);
+    }
+  }
+
+  async function claimOffer(offerId: number) {
+    const tee = teeResponse[offerId];
+    if (!tee) return;
+    setClaimSubmitting(true);
+    setError(null);
+    try {
+      const res = await fetch(`${AGENT_URL}/api/hedge/claim`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          offerId,
+          rateBps: parseInt(claimRate[offerId] || "0"),
+          price: offers.find((o) => o.id === offerId)?.lockedPrice
+            ? Math.round(offers.find((o) => o.id === offerId)!.lockedPrice * 100)
+            : 200000,
+          teeAttestation: "0xdeadbeef",
+        }),
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      setTxResult(data);
+      setClaimingOfferId(null);
+      setTeeResponse((prev) => {
+        const next = { ...prev };
+        delete next[offerId];
+        return next;
+      });
+      fetchOffers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Claim failed");
+    } finally {
+      setClaimSubmitting(false);
     }
   }
 
@@ -100,6 +171,16 @@ export default function HedgePage() {
         <p className="text-xs font-mono text-accent tracking-widest uppercase mb-1">Create Hedge Offer</p>
 
         <div className="grid grid-cols-2 gap-4">
+          <div className="col-span-2">
+            <label className="text-xs text-muted block mb-1.5">Price API URL</label>
+            <input
+              type="text"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-accent/40 transition-colors font-mono"
+              placeholder="https://api.example.com/price"
+            />
+          </div>
           <div className="col-span-2">
             <label className="text-xs text-muted block mb-1.5">Description</label>
             <input
@@ -133,6 +214,17 @@ export default function HedgePage() {
             />
           </div>
           <div>
+            <label className="text-xs text-muted block mb-1.5">Max Rate (bps)</label>
+            <input
+              type="number"
+              value={maxRateBps}
+              onChange={(e) => setMaxRateBps(e.target.value)}
+              className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-accent/40 transition-colors font-mono"
+              placeholder="500"
+            />
+            <p className="text-xs text-muted mt-1">500 = 5% annualized</p>
+          </div>
+          <div>
             <label className="text-xs text-muted block mb-1.5">Duration</label>
             <select
               value={duration}
@@ -145,7 +237,7 @@ export default function HedgePage() {
               <option value="15552000">180 days</option>
             </select>
           </div>
-          <div className="flex items-end">
+          <div className="col-span-2">
             <button
               type="submit"
               disabled={submitting}
@@ -202,19 +294,24 @@ export default function HedgePage() {
                       #{offer.id} — {offer.description || "Untitled"}
                     </p>
                     <p className="text-xs text-muted mt-1 font-mono">
-                      Locked at ${offer.lockedPrice?.toFixed(2)} | Deposit: ${offer.deposit?.toFixed(2)} USDC
+                      Locked at ${offer.lockedPrice?.toFixed(2)} | Deposit: ${offer.deposit?.toFixed(2)} USDC | Max rate: {offer.maxRateBps}bps
                     </p>
+                    {offer.url && (
+                      <p className="text-xs text-muted mt-0.5 font-mono truncate max-w-md">
+                        {offer.url}
+                      </p>
+                    )}
                   </div>
                   <span
-                    className={`text-xs px-2.5 py-1 rounded-full font-medium ${
+                    className={`text-xs px-2.5 py-1 rounded-full font-medium whitespace-nowrap ${
                       offer.settled
                         ? "bg-muted/10 text-muted"
-                        : offer.accepted
+                        : offer.matched
                           ? "bg-accent/10 text-accent border border-accent/20"
                           : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
                     }`}
                   >
-                    {offer.settled ? "Settled" : offer.accepted ? "Active" : "Open"}
+                    {offer.settled ? "Settled" : offer.matched ? `Matched @ ${offer.currentRateBps}bps` : "Open"}
                   </span>
                 </div>
                 <div className="flex gap-4 mt-3 text-xs text-muted">
@@ -226,6 +323,72 @@ export default function HedgePage() {
                     Expires: {new Date(offer.expiry * 1000).toLocaleDateString()}
                   </span>
                 </div>
+
+                {/* Claim section for non-settled offers */}
+                {!offer.settled && (
+                  <div className="mt-3 pt-3 border-t border-border">
+                    {claimingOfferId === offer.id ? (
+                      <div className="space-y-3">
+                        {/* Generate Price */}
+                        {!teeResponse[offer.id] ? (
+                          <button
+                            onClick={() => generatePrice(offer.id, offer.url)}
+                            disabled={generatingPrice}
+                            className="px-4 py-2 rounded-lg text-xs font-semibold disabled:opacity-50 transition-all bg-accent/10 text-accent border border-accent/20 hover:bg-accent/20"
+                          >
+                            {generatingPrice ? "Generating..." : "Generate Price"}
+                          </button>
+                        ) : (
+                          <>
+                            {/* TEE Response */}
+                            <div className="bg-background rounded-lg p-3 border border-border">
+                              <p className="text-xs font-mono text-accent mb-1">TEE Price Response</p>
+                              <pre className="text-xs text-muted font-mono whitespace-pre-wrap break-all max-h-32 overflow-y-auto">
+                                {JSON.stringify(teeResponse[offer.id], null, 2)}
+                              </pre>
+                            </div>
+
+                            {/* Rate input + Claim button */}
+                            <div className="flex items-end gap-3">
+                              <div className="flex-1">
+                                <label className="text-xs text-muted block mb-1">Rate (bps)</label>
+                                <input
+                                  type="number"
+                                  value={claimRate[offer.id] ?? String(offer.maxRateBps)}
+                                  onChange={(e) => setClaimRate((prev) => ({ ...prev, [offer.id]: e.target.value }))}
+                                  className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:border-accent/40 transition-colors"
+                                />
+                              </div>
+                              <button
+                                onClick={() => claimOffer(offer.id)}
+                                disabled={claimSubmitting}
+                                className="px-5 py-2 rounded-lg text-sm font-semibold disabled:opacity-50 transition-all text-background bg-accent hover:bg-accent-dim"
+                              >
+                                {claimSubmitting ? "Claiming..." : "Claim Offer"}
+                              </button>
+                            </div>
+                          </>
+                        )}
+                        <button
+                          onClick={() => setClaimingOfferId(null)}
+                          className="text-xs text-muted hover:text-foreground transition-colors"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          setClaimingOfferId(offer.id);
+                          setClaimRate((prev) => ({ ...prev, [offer.id]: String(offer.maxRateBps) }));
+                        }}
+                        className="text-xs text-accent hover:text-accent-dim transition-colors font-medium"
+                      >
+                        Claim this offer
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>

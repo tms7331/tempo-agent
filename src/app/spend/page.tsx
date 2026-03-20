@@ -6,7 +6,7 @@ export default function SpendPage() {
       <div className="mb-6 animate-fade-up">
         <h1 className="font-display text-3xl font-bold">Spend</h1>
         <p className="text-sm text-muted mt-1">
-          Find deals on Craigslist and cheap flights. Ask the agent to search for anything.
+          Search for deals on used goods, flights, rentals, sneakers, nearby places, and more. Ask the agent to find what you need.
         </p>
       </div>
       <div className="flex-1 glow-card overflow-hidden animate-fade-up stagger-1">
